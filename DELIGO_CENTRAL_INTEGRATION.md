@@ -52,3 +52,19 @@ O HQ expõe a leitura autorizada através de `GET /api/activity`, com filtro opc
 As aplicações não recebem credenciais de serviço. Cada adaptador de backend usa `service_role` no servidor/Edge Function para chamar os RPCs idempotentes. O HQ aplica RBAC por plataforma e mantém URLs de KYC assinadas.
 
 As próximas fases são ligar os adaptadores a eventos reais de cada app, consolidar pagamentos após a chegada das APIs oficiais e expor no HQ as filas globais de KYC, denúncias, métricas, pesquisa e mapa operacional conforme permissões.
+
+## DeliGo Pay — carteira autónoma do ecossistema
+
+DeliGo Pay é uma aplicação financeira autónoma da DeliGo Triunfal, Lda. Qualquer pessoa pode criar a sua conta directamente na aplicação, sem precisar de ter conta prévia noutra plataforma. A identidade continua a ser a Conta Triunfal partilhada em `auth.users` e `core.profiles`; a participação em cada produto é registada separadamente em `core.user_app_memberships`.
+
+A base financeira já possui uma carteira global por utilizador: `payments.ensure_global_user_wallet` cria/resolve a carteira MZN com `app_id IS NULL`, usando `core.resolve_canonical_user_id` para respeitar identidades telefónicas associadas. O saldo e os movimentos pertencem a `payments.wallet_accounts` e `payments.wallet_ledger_entries`; nenhuma aplicação deve criar uma cópia do saldo ou escrever directamente nesses valores.
+
+O registo de uma nova identidade Auth já dispara os triggers centrais que sincronizam `core.profiles`, resolvem a identidade telefónica e garantem a carteira global. O endpoint `POST /functions/v1/deligo-pay-account` valida a sessão, cria apenas a membership DeliGo Pay em falta e devolve o saldo da carteira global. Memberships suspensas não são reactivadas pelo endpoint.
+
+### QR e pagamentos entre pessoas/comerciantes
+
+Ainda não existe tabela nem função de QR de pagamentos no backend. A próxima implementação deverá criar tokens QR opacos associados à carteira global, resolução do destinatário e uma operação de transferência atómica com chave de idempotência, dois lançamentos equilibrados no ledger, confirmação explícita do pagador e comprovativo. O QR identifica o destinatário; nunca transporta fundos nem autoriza sozinho uma transacção.
+
+### PaySuite
+
+A configuração actual do provider PaySuite no projecto staging permanece em sandbox e desactivada, com validação de webhook pendente. A DeliGo Pay deve ser adicionada à lista de aplicações suportadas, mas o provider só deve ser activado depois de credenciais, contratos, callbacks, reconciliação e liquidação serem validados. Nenhum segredo PaySuite pode ser incluído em aplicações móveis.
