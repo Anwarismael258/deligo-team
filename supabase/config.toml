@@ -1,2 +1,5 @@
 [functions.paysuite-webhook]
 verify_jwt = false
+
+[functions.deligo-pay-account]
+verify_jwt = true
