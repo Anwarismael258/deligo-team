@@ -68,3 +68,22 @@ Ainda não existe tabela nem função de QR de pagamentos no backend. A próxima
 ### PaySuite
 
 A configuração actual do provider PaySuite no projecto staging permanece em sandbox e desactivada, com validação de webhook pendente. A DeliGo Pay deve ser adicionada à lista de aplicações suportadas, mas o provider só deve ser activado depois de credenciais, contratos, callbacks, reconciliação e liquidação serem validados. Nenhum segredo PaySuite pode ser incluído em aplicações móveis.
+
+## DeliGo Pay QR payment foundation — staging implementation (2026-12-10)
+
+Migration source: `supabase/migrations/20261210213000_deligo_pay_qr_wallet_foundation.sql`. Applied to Deligo-Platform-Staging.
+
+Adds `payments.qr_payment_codes` with opaque 256-bit random QR tokens stored only as SHA-256 hashes, wallet/owner binding, personal and merchant QR types, optional expiry and revocation.
+
+Authenticated RPCs:
+- `public.deligo_pay_get_wallet_summary()` — creates/ensures active DeliGo Pay membership and returns the canonical global MZN wallet.
+- `public.deligo_pay_create_qr(p_qr_type,p_label,p_expires_at)` — creates a personal or merchant QR payload. Raw token is returned only once.
+- `public.deligo_pay_resolve_qr(p_token)` — resolves recipient display name and merchant label without exposing account identifiers.
+- `public.deligo_pay_pay_qr(p_token,p_amount_minor,p_idempotency_key)` — atomic wallet-to-wallet transfer; locks both wallets in deterministic order, checks funds, updates both cached balances, inserts a balanced event group, payment transaction and two append-only ledger entries, and saves an idempotent response.
+- `public.deligo_pay_revoke_qr(p_qr_id)` — owner-only QR revocation.
+
+Security: QR table RLS is enabled and client table privileges are revoked. Internal helpers are not executable by client roles. Public RPCs are granted only to authenticated. Negative tests confirmed unauthenticated create/resolve/pay calls fail. Staging currently has zero generated QR records and no funds were moved.
+
+Money amounts are integer MZN minor units (100 minor units = 1 MZN). The app should display the amount as MZN and never treat the QR token as payment authorization.
+
+Production gates remain: end-to-end test with two controlled accounts, transaction limits and KYC/risk policy, QR scan UX, fresh confirmation/PIN, security review, partner/legal approval, and PaySuite integration for external top-ups/withdrawals. Internal QR wallet transfers do not route through PaySuite.
