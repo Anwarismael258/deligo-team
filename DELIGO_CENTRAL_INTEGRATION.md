@@ -87,3 +87,9 @@ Security: QR table RLS is enabled and client table privileges are revoked. Inter
 Money amounts are integer MZN minor units (100 minor units = 1 MZN). The app should display the amount as MZN and never treat the QR token as payment authorization.
 
 Production gates remain: end-to-end test with two controlled accounts, transaction limits and KYC/risk policy, QR scan UX, fresh confirmation/PIN, security review, partner/legal approval, and PaySuite integration for external top-ups/withdrawals. Internal QR wallet transfers do not route through PaySuite.
+
+### Rollback-only integration test
+
+Test source: `supabase/tests/deligo_pay_qr_wallet_test.sql`.
+
+Executed successfully against staging in a single transaction followed by `ROLLBACK`. It used two distinct existing auth identities, temporarily set a test balance inside the transaction, created a merchant QR, resolved it as the payer, processed an internal transfer, verified sender/recipient balances, verified exactly two ledger entries and one financial event group, retried the same idempotency key and confirmed the same transaction ID was returned. The entire test transaction was rolled back; no test QR, test balance, transaction or ledger rows were persisted.
