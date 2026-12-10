@@ -15,7 +15,7 @@ create table if not exists payments.qr_payment_codes (
 );
 create index if not exists idx_deligo_pay_qr_owner_active on payments.qr_payment_codes(owner_user_id,created_at desc) where status='active';
 alter table payments.qr_payment_codes enable row level security;
-revoke all on payments.qr_payment_codes from public,anon,authenticated;
+revoke all on payments.qr_payment_codes from public,anon,authenticated;;
 CREATE OR REPLACE FUNCTION payments.ensure_deligo_pay_membership(p_user_id uuid)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -51,7 +51,7 @@ begin
 end;
 $function$
 
-
+;
 CREATE OR REPLACE FUNCTION payments.ensure_global_user_wallet_internal(p_user_id uuid, p_currency text DEFAULT 'MZN'::text)
  RETURNS payments.wallet_accounts
  LANGUAGE plpgsql
@@ -107,7 +107,7 @@ exception when unique_violation then
 end;
 $function$
 
-
+;
 CREATE OR REPLACE FUNCTION public.deligo_pay_create_qr(p_qr_type text DEFAULT 'personal'::text, p_label text DEFAULT NULL::text, p_expires_at timestamp with time zone DEFAULT NULL::timestamp with time zone)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -154,7 +154,7 @@ begin
 end;
 $function$
 
-
+;
 CREATE OR REPLACE FUNCTION public.deligo_pay_get_wallet_summary()
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -195,7 +195,7 @@ begin
 end;
 $function$
 
-
+;
 CREATE OR REPLACE FUNCTION public.deligo_pay_pay_qr(p_token text, p_amount_minor bigint, p_idempotency_key text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -366,7 +366,7 @@ begin
 end;
 $function$
 
-
+;
 CREATE OR REPLACE FUNCTION public.deligo_pay_resolve_qr(p_token text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -410,7 +410,7 @@ begin
 end;
 $function$
 
-
+;
 CREATE OR REPLACE FUNCTION public.deligo_pay_revoke_qr(p_qr_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -434,7 +434,7 @@ begin
 end;
 $function$
 
-
+;
 revoke all on function payments.ensure_global_user_wallet_internal(uuid,text) from public,anon,authenticated;
 revoke all on function payments.ensure_deligo_pay_membership(uuid) from public,anon,authenticated;
 revoke all on function public.deligo_pay_get_wallet_summary() from public,anon;
